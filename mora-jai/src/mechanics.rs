@@ -1,13 +1,10 @@
+/// A Mora Jai box. Consisting of nine pressable color buttons in a 3x3 grid, and four color indicators at the corners.
 pub struct MoraJaiBox {
     pub grid: Grid,
     pub corners: Corners,
 }
 
 impl MoraJaiBox {
-    pub fn new(grid: Grid, corners: Corners) -> Self {
-        MoraJaiBox { grid, corners }
-    }
-
     /// Parse a string of color characters into a Mora Jai box.
     ///
     /// The string is expected to have exactly 13 color characters (see [Color::parse]) with optional spaces.
@@ -54,6 +51,7 @@ impl MoraJaiBox {
     }
 }
 
+/// The position of a button on the grid.
 pub enum Position {
     TopLeft = 0,
     TopMiddle = 1,
@@ -66,6 +64,7 @@ pub enum Position {
     BottomRight = 8,
 }
 
+/// The corner colors on a Mora Jai box.
 pub struct Corners {
     pub top_left: Color,
     pub top_right: Color,
@@ -84,6 +83,7 @@ impl Corners {
     }
 }
 
+/// The color of a Mora Jai button.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Color {
     /// No effect.
@@ -125,18 +125,18 @@ impl Color {
     }
 
     /// Parse a character into a Color.
-    /// Color | Character
-    /// ----- | ---------
-    /// Gray | .
-    /// Black | K
-    /// Green | G
-    /// Pink | P
+    /// Color  | Character
+    /// ------ | ---------
+    /// Gray   | .
+    /// Black  | K
+    /// Green  | G
+    /// Pink   | P
     /// Yellow | Y
     /// Violet | V
-    /// White | W
-    /// Red | R
+    /// White  | W
+    /// Red    | R
     /// Orange | O
-    /// Blue | B
+    /// Blue   | B
     ///
     /// # Panics
     ///
@@ -164,6 +164,7 @@ pub struct Grid {
 }
 
 impl Grid {
+    /// Check if the current grid state is a solution for the Mora Jai box.
     pub fn is_solution(&self, corners: &Corners) -> bool {
         self.buttons[0] == corners.top_left
             && self.buttons[2] == corners.top_right
@@ -171,6 +172,7 @@ impl Grid {
             && self.buttons[8] == corners.bottom_right
     }
 
+    /// Press a button on the Mora Jai box and return the resulting grid state.
     pub fn press_tile(&self, idx: usize) -> Grid {
         let mut color = self.buttons[idx];
         if color == Color::Blue {
@@ -182,6 +184,10 @@ impl Grid {
         copy
     }
 
+    /// Apply the effect of the specified color to the specified button position on the grid.
+    ///
+    /// Specifies the color explicitly because blue buttons can use the effects of other colors,
+    /// so the position itself is not enough information.
     fn apply_color_effect(&mut self, idx: usize, color: Color) {
         match color {
             Color::Black => self.rotate_row_right(idx / 3),
@@ -381,6 +387,7 @@ impl Grid {
 
     /// Parse a string into a 3x3 grid.
     /// The string is expected to consist of 9 color characters (see [Color::parse]), with optional spaces.
+    #[cfg(test)]
     pub fn parse(grid_string: &str) -> Self {
         let mut buttons = [Color::Gray; 9];
         let mut idx = 0;

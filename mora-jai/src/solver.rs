@@ -2,18 +2,25 @@ use std::collections::{HashMap, VecDeque};
 
 use crate::mechanics::*;
 
+/// A node in the grid solution search graph.
 struct Node {
+    /// Whether the current grid node is a solved grid.
     is_solution: bool,
-    parent: Option<(Grid, usize)>,
-    distance: usize,
-    edges: Vec<Edge>,
+    /// The parent that lead to the current grid, or None for the node of the initial state.
+    parent: Option<Predecessor>,
+    /// The distance of this node from the root. I.e. the number of moves needed to reach this grid state.
+    distance: usize
 }
 
-struct Edge {
+/// The predecessor grid and button press that lead to another grid state.
+struct Predecessor {
+    /// The predecessor grid.
+    grid: Grid, // todo: use reference instead?
+    /// The button pressed on the predecessor grid.
     button: usize,
-    result: Grid, // todo: use reference instead?
 }
 
+/// Find the moves needed to solve a Mora Jai box.
 pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<usize> {
     let graph = create_graph(initial_box);
     let solutions = graph.iter().filter(|(_, node)| node.is_solution);
@@ -31,9 +38,9 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<usize> {
         let mut parent = Some(grid.clone());
         while let Some(grid) = parent {
             let node = &graph[&grid];
-            if let Some((parent_grid, idx)) = &node.parent {
-                path.push(*idx);
-                parent = Some(parent_grid.clone());
+            if let Some(predecessor) = &node.parent {
+                path.push(predecessor.button);
+                parent = Some(predecessor.grid.clone());
             } else {
                 parent = None;
             }
@@ -45,40 +52,33 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<usize> {
     path
 }
 
+/// Generate a graph of all reachable grid states from the starting state.
 fn create_graph(initial_box: &MoraJaiBox) -> HashMap<Grid, Node> {
     let mut graph: HashMap<Grid, Node> = HashMap::new();
     graph.insert(initial_box.grid.clone(), Node{
         is_solution: initial_box.grid.is_solution(&initial_box.corners),
         parent: None,
         distance: 0,
-        edges: Vec::new(),
     });
 
     let mut queue = VecDeque::from([initial_box.grid.clone()]);
 
     while let Some(cur_grid) = queue.pop_front() {
         let cur_distance = graph[&cur_grid].distance;
-        let mut edges = Vec::new();
         for idx in 0..9 {
             let result = cur_grid.press_tile(idx);
             let is_solution = result.is_solution(&initial_box.corners);
-            edges.push(Edge { button: idx, result: result.clone() });
 
             if !graph.contains_key(&result) && result != cur_grid {
                 queue.push_back(result.clone());
 
                 let node = Node {
                     is_solution,
-                    parent: Some((cur_grid.clone(), idx)),
+                    parent: Some(Predecessor { grid: cur_grid.clone(), button: idx }),
                     distance: cur_distance + 1,
-                    edges: Vec::new(),
                 };
                 graph.insert(result, node);
             }
-        }
-
-        if let Some(node) = graph.get_mut(&cur_grid) {
-            node.edges = edges;
         }
     }
 
