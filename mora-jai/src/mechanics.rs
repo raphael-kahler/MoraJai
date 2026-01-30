@@ -52,6 +52,7 @@ impl MoraJaiBox {
 }
 
 /// The position of a button on the grid.
+#[derive(Copy, Clone, Debug)]
 pub enum Position {
     TopLeft = 0,
     TopMiddle = 1,
@@ -62,6 +63,27 @@ pub enum Position {
     BottomLeft = 6,
     BottomMiddle = 7,
     BottomRight = 8,
+}
+
+impl Position {
+    fn to_index(self) -> usize {
+        self as usize
+    }
+
+    pub fn from_index(idx: usize) -> Self {
+        match idx {
+            0 => Self::TopLeft,
+            1 => Self::TopMiddle,
+            2 => Self::TopRight,
+            3 => Self::CenterLeft,
+            4 => Self::CenterMiddle,
+            5 => Self::CenterRight,
+            6 => Self::BottomLeft,
+            7 => Self::BottomMiddle,
+            8 => Self::BottomRight,
+            _ => panic!("Invalid position index {idx}."),
+        }
+    }
 }
 
 /// The corner colors on a Mora Jai box.
@@ -163,6 +185,14 @@ pub struct Grid {
     buttons: [Color; 9],
 }
 
+impl std::ops::Index<Position> for Grid {
+    type Output = Color;
+
+    fn index(&self, index: Position) -> &Self::Output {
+        &self.buttons[index as usize]
+    }
+}
+
 impl Grid {
     /// Check if the current grid state is a solution for the Mora Jai box.
     pub fn is_solution(&self, corners: &Corners) -> bool {
@@ -173,14 +203,14 @@ impl Grid {
     }
 
     /// Press a button on the Mora Jai box and return the resulting grid state.
-    pub fn press_tile(&self, idx: usize) -> Grid {
-        let mut color = self.buttons[idx];
+    pub fn press_tile(&self, pos: Position) -> Grid {
+        let mut color = self[pos];
         if color == Color::Blue {
-            color = self.buttons[Position::CenterMiddle as usize];
+            color = self[Position::CenterMiddle];
         }
 
         let mut copy = self.copy();
-        copy.apply_color_effect(idx, color);
+        copy.apply_color_effect(pos.to_index(), color);
         copy
     }
 

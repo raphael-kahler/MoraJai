@@ -15,13 +15,13 @@ struct Node {
 /// The predecessor grid and button press that lead to another grid state.
 struct Predecessor {
     /// The predecessor grid.
-    grid: Grid, // todo: use reference instead?
+    grid: Grid,
     /// The button pressed on the predecessor grid.
-    button: usize,
+    button: Position,
 }
 
 /// Find the moves needed to solve a Mora Jai box.
-pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<usize> {
+pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
     let graph = create_graph(initial_box);
     let solutions = graph.iter().filter(|(_, node)| node.is_solution);
 
@@ -66,7 +66,8 @@ fn create_graph(initial_box: &MoraJaiBox) -> HashMap<Grid, Node> {
     while let Some(cur_grid) = queue.pop_front() {
         let cur_distance = graph[&cur_grid].distance;
         for idx in 0..9 {
-            let result = cur_grid.press_tile(idx);
+            let position = Position::from_index(idx);
+            let result = cur_grid.press_tile(position);
             let is_solution = result.is_solution(&initial_box.corners);
 
             if !graph.contains_key(&result) && result != cur_grid {
@@ -74,7 +75,7 @@ fn create_graph(initial_box: &MoraJaiBox) -> HashMap<Grid, Node> {
 
                 let node = Node {
                     is_solution,
-                    parent: Some(Predecessor { grid: cur_grid.clone(), button: idx }),
+                    parent: Some(Predecessor { grid: cur_grid.clone(), button: position }),
                     distance: cur_distance + 1,
                 };
                 graph.insert(result, node);
