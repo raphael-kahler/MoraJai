@@ -4,7 +4,17 @@ mod solver;
 use mechanics::*;
 
 fn main() {
-    let initial_box = MoraJaiBox::parse("YGY KKK BGB  BKKB");
+    let args: Vec<String> = std::env::args().collect();
+
+    if args.len() < 2  {
+        println!("No Mora Jai box provided. Add it as a string parameter in the format like this: \"YGY KKK BGB  BKKB\"")
+    }
+
+    let box_string = &args[1];
+
+    // let initial_box = MoraJaiBox::parse("YGY KKK BGB  BKKB");
+    // let initial_box = MoraJaiBox::parse("OPO .G. B.B  BBBB");
+    let initial_box = MoraJaiBox::parse(box_string);
 
     let moves = solver::solve_grid(&initial_box);
 
