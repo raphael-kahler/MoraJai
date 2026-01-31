@@ -400,8 +400,11 @@ impl Grid {
         majority_color
     }
 
+    /// Determine if two positions are neighbors.
+    ///
+    /// Neighbors are horizontally or vertically connecting positions.
     fn are_neighbors(a: usize, b: usize) -> bool {
-        (a == b + 3) || (a == b + 1) || (a + 1 == b) || (a + 3 == b)
+        (a == b + 3) || (a + 3 == b) || (a % 3 != 2 && a + 1 == b) || (b % 3 != 2 && a == b + 1)
     }
 
     /// Swap the colors of two tiles on the grid.
@@ -463,6 +466,19 @@ mod tests {
     use rstest::*;
 
     use super::*;
+
+    #[rstest]
+    #[case(0, 1, true)]
+    #[case(0, 2, false)]
+    #[case(0, 3, true)]
+    #[case(0, 4, false)]
+    #[case(5, 2, true)]
+    #[case(5, 4, true)]
+    #[case(5, 6, false)]
+    #[case(5, 8, true)]
+    fn are_neighbors(#[case] a: usize, #[case] b: usize, #[case] expected: bool) {
+        assert_eq!(expected, Grid::are_neighbors(a, b));
+    }
 
     #[rstest]
     #[case::top_middle(1, Color::White, Grid::parse("W.W WWW .B."))]
@@ -618,6 +634,11 @@ mod tests {
         Grid::parse("KYP VGW ROB"),
         Position::CenterMiddle,
         Grid::parse("KYP VGW ROB")
+    )]
+    #[case::center_right_no_majority_2(
+        Grid::parse("GP. .OO B.B"),
+        Position::CenterRight,
+        Grid::parse("GP. .OO B.B")
     )]
     #[case::center_middle_has_majority(
         Grid::parse("KYP VGW RWB"),
