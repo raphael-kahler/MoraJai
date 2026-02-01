@@ -1,12 +1,13 @@
-use iced::Element;
-use iced::widget::{button, column, container, row, text};
+use iced::border::Radius;
+use iced::widget::{Image, button, column, container, row, text};
+use iced::{Alignment, Element, Shadow, Vector};
 use mora_jai::mechanics::*;
 
 #[derive(Default, Debug, Clone)]
 struct State {
     mode: Mode,
     selected_color: Color,
-    buttons: Grid,
+    grid: Grid,
     corners: Corners,
     box_to_solve: MoraJaiBox,
 }
@@ -27,7 +28,9 @@ enum Message {
 }
 
 fn main() -> iced::Result {
-    iced::run(update, view)
+    iced::application(State::default, update, view)
+        .window_size(iced::Size::new(1000.0, 1000.0))
+        .run()
 }
 
 fn update(state: &mut State, message: Message) {
@@ -36,21 +39,21 @@ fn update(state: &mut State, message: Message) {
             state.selected_color = color;
         }
         Message::PressButton(position) => match state.mode {
-            Mode::Play => state.buttons = state.buttons.press_tile(position),
-            Mode::Edit => state.buttons[position] = state.selected_color,
+            Mode::Play => state.grid = state.grid.press_tile(position),
+            Mode::Edit => state.grid[position] = state.selected_color,
         },
         Message::SwitchMode(mode) => {
             if mode == Mode::Play {
                 state.box_to_solve = MoraJaiBox {
-                    grid: state.buttons.clone(),
+                    grid: state.grid.clone(),
                     corners: state.corners.clone(),
                 }
             }
             state.mode = mode;
         }
         Message::ResetBox => {
-            if state.mode == Mode::Play  {
-                state.buttons = state.box_to_solve.grid.clone();
+            if state.mode == Mode::Play {
+                state.grid = state.box_to_solve.grid.clone();
             }
         }
     }
@@ -71,7 +74,8 @@ fn view(state: &State) -> Element<'_, Message> {
     let reset_button = button(text("Reset")).on_press(Message::ResetBox);
 
     container(column![
-        render_grid(&state.buttons),
+        render_box(state),
+        // render_grid(&state.grid),
         color_buttons,
         play_button,
         edit_button,
@@ -80,38 +84,98 @@ fn view(state: &State) -> Element<'_, Message> {
     .into()
 }
 
-fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
+fn render_box(state: &State) -> iced::widget::Container<'_, Message> {
     container(column![
         row![
-            to_button(grid, Position::TopLeft),
-            to_button(grid, Position::TopMiddle),
-            to_button(grid, Position::TopRight),
+            to_corner_button(),
+            iced::widget::space::horizontal(),
+            to_corner_button(),
         ],
         row![
-            to_button(grid, Position::CenterLeft),
-            to_button(grid, Position::CenterMiddle),
-            to_button(grid, Position::CenterRight),
+            render_grid(&state.grid)
         ],
         row![
-            to_button(grid, Position::BottomLeft),
-            to_button(grid, Position::BottomMiddle),
-            to_button(grid, Position::BottomRight),
+            to_corner_button(),
+            iced::widget::space::horizontal(),
+            to_corner_button(),
         ],
-    ])
+    ].align_x(Alignment::Center))
+    .width(800)
+    .height(800)
 }
 
-fn to_button(grid: &Grid, position: Position) -> button::Button<'_, Message> {
-    let color = grid[position];
-    button(text(color.get_display_char()).size(40).center())
-        .on_press(Message::PressButton(position))
-        .width(80)
-        .height(80)
-        .style(move |_, _| button::Style::default().with_background(display_color(color)))
+fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
+    let button_spacing = 20;
+    container(
+        column![
+            row![
+                to_grid_button(grid, Position::TopLeft),
+                to_grid_button(grid, Position::TopMiddle),
+                to_grid_button(grid, Position::TopRight),
+            ]
+            .spacing(button_spacing),
+            row![
+                to_grid_button(grid, Position::CenterLeft),
+                to_grid_button(grid, Position::CenterMiddle),
+                to_grid_button(grid, Position::CenterRight),
+            ]
+            .spacing(button_spacing),
+            row![
+                to_grid_button(grid, Position::BottomLeft),
+                to_grid_button(grid, Position::BottomMiddle),
+                to_grid_button(grid, Position::BottomRight),
+            ]
+            .spacing(button_spacing),
+        ]
+        .spacing(button_spacing),
+    )
+    .padding(40)
+}
+
+fn to_corner_button<'a>() -> button::Button<'a, Message> {
+    to_button(100, display_color(Color::Gray), Message::ResetBox)
+}
+
+fn to_grid_button(grid: &Grid, position: Position) -> button::Button<'_, Message> {
+    let color = display_color(grid[position]);
+    to_button(150, color, Message::PressButton(position))
+}
+
+fn to_button<'a>(size: u32, color: iced::Color, message: Message) -> button::Button<'a, Message> {
+    let button_size = size;
+    let radius = 20;
+
+    let image = Image::new("assets/glass-100.jpg")
+        .content_fit(iced::ContentFit::Cover)
+        .border_radius(radius)
+        .opacity(0.3);
+
+    // button(text(color.get_display_char()).size(40).center())
+    button(image)
+        .on_press(message)
+        .width(button_size)
+        .height(button_size)
+        .padding(0)
+        .style(move |_, _| button::Style {
+            background: Some(iced::Background::Color(color)),
+            border: iced::Border {
+                color,
+                width: 00.0,
+                radius: Radius::new(radius),
+            },
+            shadow: Shadow {
+                color,
+                offset: Vector::default(),
+                blur_radius: 11.0,
+            },
+            snap: false,
+            text_color: iced::Color::default(),
+        })
 }
 
 fn display_color(color: Color) -> iced::Color {
     match color {
-        Color::Gray => iced::Color::from_rgb(0.83, 0.83, 0.83),
+        Color::Gray => iced::Color::from_rgb(0.7, 0.7, 0.7),
         Color::Black => iced::Color::from_rgb(0.0, 0.0, 0.0),
         Color::Green => iced::Color::from_rgb(0.06, 0.5, 0.07),
         Color::Pink => iced::Color::from_rgb(1.0, 0.75, 0.8),
