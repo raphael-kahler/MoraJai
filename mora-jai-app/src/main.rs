@@ -4,14 +4,26 @@ use mora_jai::mechanics::*;
 
 #[derive(Default, Debug, Clone)]
 struct State {
-    buttons: Grid,
+    mode: Mode,
     selected_color: Color,
+    buttons: Grid,
+    corners: Corners,
+    box_to_solve: MoraJaiBox,
+}
+
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
+enum Mode {
+    #[default]
+    Edit,
+    Play,
 }
 
 #[derive(Debug, Clone)]
 enum Message {
     ChooseColor(Color),
     PressButton(Position),
+    SwitchMode(Mode),
+    ResetBox,
 }
 
 fn main() -> iced::Result {
@@ -23,22 +35,49 @@ fn update(state: &mut State, message: Message) {
         Message::ChooseColor(color) => {
             state.selected_color = color;
         }
-        Message::PressButton(position) => {
-            state.buttons[position] = state.selected_color;
+        Message::PressButton(position) => match state.mode {
+            Mode::Play => state.buttons = state.buttons.press_tile(position),
+            Mode::Edit => state.buttons[position] = state.selected_color,
+        },
+        Message::SwitchMode(mode) => {
+            if mode == Mode::Play {
+                state.box_to_solve = MoraJaiBox {
+                    grid: state.buttons.clone(),
+                    corners: state.corners.clone(),
+                }
+            }
+            state.mode = mode;
+        }
+        Message::ResetBox => {
+            if state.mode == Mode::Play  {
+                state.buttons = state.box_to_solve.grid.clone();
+            }
         }
     }
 }
 
 fn view(state: &State) -> Element<'_, Message> {
     let color_buttons = container(row(Color::all_colors().map(|color| {
-        button(text(color.get_display_char()).size(30))
+        button(text(color.get_display_char()).size(30).center())
             .on_press(Message::ChooseColor(color))
+            .width(60)
+            .height(60)
             .style(move |_, _| button::Style::default().with_background(display_color(color)))
-            .padding(10)
             .into()
     })));
 
-    container(column![render_grid(&state.buttons), color_buttons,]).into()
+    let play_button = button(text("Play")).on_press(Message::SwitchMode(Mode::Play));
+    let edit_button = button(text("Edit")).on_press(Message::SwitchMode(Mode::Edit));
+    let reset_button = button(text("Reset")).on_press(Message::ResetBox);
+
+    container(column![
+        render_grid(&state.buttons),
+        color_buttons,
+        play_button,
+        edit_button,
+        reset_button
+    ])
+    .into()
 }
 
 fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
@@ -63,10 +102,11 @@ fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
 
 fn to_button(grid: &Grid, position: Position) -> button::Button<'_, Message> {
     let color = grid[position];
-    button(text(color.get_display_char()).size(40))
+    button(text(color.get_display_char()).size(40).center())
         .on_press(Message::PressButton(position))
+        .width(80)
+        .height(80)
         .style(move |_, _| button::Style::default().with_background(display_color(color)))
-        .padding(10)
 }
 
 fn display_color(color: Color) -> iced::Color {
