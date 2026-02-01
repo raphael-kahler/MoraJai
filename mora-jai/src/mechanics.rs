@@ -106,9 +106,10 @@ impl Corners {
 }
 
 /// The color of a Mora Jai button.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Default, Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Color {
     /// No effect.
+    #[default]
     Gray,
     /// Rotate row right by 1.
     Black,
@@ -178,9 +179,26 @@ impl Color {
             _ => panic!("Invalid color character {c}"),
         }
     }
+
+    /// Get an array of all colors.
+    pub fn all_colors() -> [Color; 10] {
+        [
+            Color::Gray,
+            Color::Black,
+            Color::Green,
+            Color::Pink,
+            Color::Yellow,
+            Color::Violet,
+            Color::White,
+            Color::Red,
+            Color::Orange,
+            Color::Blue,
+        ]
+    }
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Clone)]
+
+#[derive(Default, Debug, PartialEq, Eq, Hash, Clone)]
 pub struct Grid {
     buttons: [Color; 9],
 }
@@ -190,6 +208,12 @@ impl std::ops::Index<Position> for Grid {
 
     fn index(&self, index: Position) -> &Self::Output {
         &self.buttons[index as usize]
+    }
+}
+
+impl std::ops::IndexMut<Position> for Grid {
+    fn index_mut(&mut self, index: Position) -> &mut Self::Output {
+        &mut self.buttons[index as usize]
     }
 }
 
