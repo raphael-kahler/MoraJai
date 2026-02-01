@@ -1,7 +1,6 @@
-mod mechanics;
-mod solver;
+extern crate mora_jai;
 
-use mechanics::*;
+use mora_jai::mechanics::*;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -16,7 +15,7 @@ fn main() {
     // let initial_box = MoraJaiBox::parse("OPO .G. B.B  BBBB");
     let initial_box = MoraJaiBox::parse(box_string);
 
-    let moves = solver::solve_grid(&initial_box);
+    let moves = mora_jai::solver::solve_grid(&initial_box);
 
     print_solution(initial_box, moves);
 }
