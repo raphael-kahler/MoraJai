@@ -20,9 +20,22 @@ struct Predecessor {
     button: Position,
 }
 
+/// Check for known conditions where the Mora Jai box is impossible to solve.
+fn is_impossible_to_solve(initial_box: &MoraJaiBox) -> bool {
+    if !initial_box.corners.is_fully_set() {
+        return true;
+    }
+
+    false
+}
+
 /// Find the moves needed to solve a Mora Jai box.
 pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
-    let graph = create_graph(initial_box);
+    if is_impossible_to_solve(initial_box) {
+        return Vec::new();
+    }
+
+    let graph = create_graph(initial_box, true);
     let solutions = graph.iter().filter(|(_, node)| node.is_solution);
 
     println!("Number of grid states: {}", graph.len());
@@ -32,6 +45,10 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
         .filter(|(_, node)| node.is_solution)
         .min_by(|x,y| x.1.distance.cmp(&y.1.distance));
 
+    get_solution_path(&graph, min_solution)
+}
+
+fn get_solution_path(graph: &HashMap<Grid, Node>, min_solution: Option<(&Grid, &Node)>) -> Vec<Position> {
     let mut path = Vec::new();
 
     if let Some((grid, _)) = min_solution {
@@ -48,12 +65,11 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
     }
 
     path.reverse();
-
     path
 }
 
 /// Generate a graph of all reachable grid states from the starting state.
-fn create_graph(initial_box: &MoraJaiBox) -> HashMap<Grid, Node> {
+fn create_graph(initial_box: &MoraJaiBox, greedy: bool) -> HashMap<Grid, Node> {
     let mut graph: HashMap<Grid, Node> = HashMap::new();
     graph.insert(initial_box.grid.clone(), Node{
         is_solution: initial_box.grid.is_solution(&initial_box.corners),
@@ -79,6 +95,10 @@ fn create_graph(initial_box: &MoraJaiBox) -> HashMap<Grid, Node> {
                     distance: cur_distance + 1,
                 };
                 graph.insert(result, node);
+            }
+
+            if greedy && is_solution {
+                return graph;
             }
         }
     }

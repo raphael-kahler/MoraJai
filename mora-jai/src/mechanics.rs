@@ -52,6 +52,26 @@ impl MoraJaiBox {
     }
 }
 
+/// The position of a corner color on the box.
+#[derive(Copy, Clone, Debug)]
+pub enum CornerPosition {
+    TopLeft = 0,
+    TopRight = 1,
+    BottomLeft = 2,
+    BottomRight = 3,
+}
+
+impl CornerPosition {
+    pub fn to_grid_position(&self) -> Position {
+        match self {
+            CornerPosition::TopLeft => Position::TopLeft,
+            CornerPosition::TopRight => Position::TopRight,
+            CornerPosition::BottomLeft => Position::BottomLeft,
+            CornerPosition::BottomRight => Position::BottomRight,
+        }
+    }
+}
+
 /// The position of a button on the grid.
 #[derive(Copy, Clone, Debug)]
 pub enum Position {
@@ -103,6 +123,40 @@ impl Corners {
             top_right: corners[1],
             bottom_left: corners[2],
             bottom_right: corners[3],
+        }
+    }
+
+    /// Check if all four corner colors are set.
+    ///
+    /// Returns false if any corner is set to gray.
+    pub fn is_fully_set(&self) -> bool {
+        self.top_left != Color::Gray
+            && self.top_right != Color::Gray
+            && self.bottom_left != Color::Gray
+            && self.bottom_right != Color::Gray
+    }
+}
+
+impl std::ops::Index<CornerPosition> for Corners {
+    type Output = Color;
+
+    fn index(&self, position: CornerPosition) -> &Self::Output {
+        match position {
+            CornerPosition::TopLeft => &self.top_left,
+            CornerPosition::TopRight => &self.top_right,
+            CornerPosition::BottomLeft => &self.bottom_left,
+            CornerPosition::BottomRight => &self.bottom_right,
+        }
+    }
+}
+
+impl std::ops::IndexMut<CornerPosition> for Corners {
+    fn index_mut(&mut self, position: CornerPosition) -> &mut Self::Output {
+        match position {
+            CornerPosition::TopLeft => &mut self.top_left,
+            CornerPosition::TopRight => &mut self.top_right,
+            CornerPosition::BottomLeft => &mut self.bottom_left,
+            CornerPosition::BottomRight => &mut self.bottom_right,
         }
     }
 }
@@ -222,10 +276,10 @@ impl std::ops::IndexMut<Position> for Grid {
 impl Grid {
     /// Check if the current grid state is a solution for the Mora Jai box.
     pub fn is_solution(&self, corners: &Corners) -> bool {
-        self.buttons[0] == corners.top_left
-            && self.buttons[2] == corners.top_right
-            && self.buttons[6] == corners.bottom_left
-            && self.buttons[8] == corners.bottom_right
+        self[Position::TopLeft] == corners[CornerPosition::TopLeft]
+            && self[Position::TopRight] == corners[CornerPosition::TopRight]
+            && self[Position::BottomLeft] == corners[CornerPosition::BottomLeft]
+            && self[Position::BottomRight] == corners[CornerPosition::BottomRight]
     }
 
     /// Press a button on the Mora Jai box and return the resulting grid state.

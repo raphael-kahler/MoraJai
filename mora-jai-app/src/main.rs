@@ -1,7 +1,7 @@
 use iced::border::Radius;
 use iced::widget::{Image, button, column, container, row, text};
 use iced::{Alignment, Element, Shadow, Vector};
-use mora_jai::mechanics::*;
+use mora_jai::{mechanics::*, solver};
 
 #[derive(Default, Debug, Clone)]
 struct State {
@@ -9,6 +9,7 @@ struct State {
     selected_color: Color,
     grid: Grid,
     corners: Corners,
+    solution: Vec<Position>,
     box_to_solve: MoraJaiBox,
 }
 
@@ -23,6 +24,7 @@ enum Mode {
 enum Message {
     ChooseColor(Color),
     PressButton(Position),
+    PressCorner(CornerPosition),
     SwitchMode(Mode),
     ResetBox,
 }
@@ -40,7 +42,21 @@ fn update(state: &mut State, message: Message) {
         }
         Message::PressButton(position) => match state.mode {
             Mode::Play => state.grid = state.grid.press_tile(position),
-            Mode::Edit => state.grid[position] = state.selected_color,
+            Mode::Edit => {
+                state.grid[position] = state.selected_color;
+                compute_solution(state);
+            },
+        },
+        Message::PressCorner(position) => match state.mode {
+            Mode::Play => {
+                if state.corners[position] != state.grid[position.to_grid_position()] {
+                    reset_grid(state);
+                }
+            }
+            Mode::Edit => {
+                state.corners[position] = state.selected_color;
+                compute_solution(state);
+            },
         },
         Message::SwitchMode(mode) => {
             if mode == Mode::Play {
@@ -53,10 +69,22 @@ fn update(state: &mut State, message: Message) {
         }
         Message::ResetBox => {
             if state.mode == Mode::Play {
-                state.grid = state.box_to_solve.grid.clone();
+                reset_grid(state);
             }
         }
     }
+}
+
+fn compute_solution(state: &mut State) {
+    let box_to_solve = MoraJaiBox {
+        grid: state.grid.clone(),
+        corners: state.corners.clone(),
+    };
+    state.solution = solver::solve_grid(&box_to_solve);
+}
+
+fn reset_grid(state: &mut State) {
+    state.grid = state.box_to_solve.grid.clone();
 }
 
 fn view(state: &State) -> Element<'_, Message> {
@@ -72,34 +100,38 @@ fn view(state: &State) -> Element<'_, Message> {
     let play_button = button(text("Play")).on_press(Message::SwitchMode(Mode::Play));
     let edit_button = button(text("Edit")).on_press(Message::SwitchMode(Mode::Edit));
     let reset_button = button(text("Reset")).on_press(Message::ResetBox);
+    let solution = text(format!("Solution: {:?}", state.solution));
 
     container(column![
         render_box(state),
-        // render_grid(&state.grid),
         color_buttons,
-        play_button,
-        edit_button,
-        reset_button
+        row![
+            play_button,
+            edit_button,
+            reset_button,
+        ],
+        solution,
     ])
     .into()
 }
 
 fn render_box(state: &State) -> iced::widget::Container<'_, Message> {
-    container(column![
-        row![
-            to_corner_button(),
-            iced::widget::space::horizontal(),
-            to_corner_button(),
-        ],
-        row![
-            render_grid(&state.grid)
-        ],
-        row![
-            to_corner_button(),
-            iced::widget::space::horizontal(),
-            to_corner_button(),
-        ],
-    ].align_x(Alignment::Center))
+    container(
+        column![
+            row![
+                to_corner_button(&state.corners, CornerPosition::TopLeft),
+                iced::widget::space::horizontal(),
+                to_corner_button(&state.corners, CornerPosition::TopRight),
+            ],
+            row![render_grid(&state.grid)],
+            row![
+                to_corner_button(&state.corners, CornerPosition::BottomLeft),
+                iced::widget::space::horizontal(),
+                to_corner_button(&state.corners, CornerPosition::BottomRight),
+            ],
+        ]
+        .align_x(Alignment::Center),
+    )
     .width(800)
     .height(800)
 }
@@ -129,11 +161,23 @@ fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
         ]
         .spacing(button_spacing),
     )
-    .padding(40)
+    .padding(75)
+    .style(|_| container::Style {
+        border: iced::Border {
+            color: iced::Color::from_rgb(0.32, 0.21, 0.13),
+            width: 7.0,
+            radius: Radius::new(35),
+        },
+        ..Default::default()
+    })
 }
 
-fn to_corner_button<'a>() -> button::Button<'a, Message> {
-    to_button(100, display_color(Color::Gray), Message::ResetBox)
+fn to_corner_button<'a>(corners: &Corners, position: CornerPosition) -> button::Button<'a, Message> {
+    to_button(
+        100,
+        display_color(corners[position]),
+        Message::PressCorner(position),
+    )
 }
 
 fn to_grid_button(grid: &Grid, position: Position) -> button::Button<'_, Message> {
