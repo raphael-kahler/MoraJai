@@ -284,28 +284,29 @@ impl Grid {
 
     /// Press a button on the Mora Jai box and return the resulting grid state.
     pub fn press_tile(&self, pos: Position) -> Grid {
-        let mut color = self[pos];
-        if color == Color::Blue {
-            color = self[Position::CenterMiddle];
+        let tile_color = self[pos];
+        let mut effect_color = tile_color;
+        if effect_color == Color::Blue {
+            effect_color = self[Position::CenterMiddle];
         }
 
         let mut copy = self.copy();
-        copy.apply_color_effect(pos.to_index(), color);
+        copy.apply_color_effect(pos.to_index(), effect_color, tile_color);
         copy
     }
 
     /// Apply the effect of the specified color to the specified button position on the grid.
     ///
-    /// Specifies the color explicitly because blue buttons can use the effects of other colors,
+    /// Specifies the effect color explicitly because blue buttons can use the effects of other colors,
     /// so the position itself is not enough information.
-    fn apply_color_effect(&mut self, idx: usize, color: Color) {
-        match color {
+    fn apply_color_effect(&mut self, idx: usize, effect_color: Color, tile_color: Color) {
+        match effect_color {
             Color::Black => self.rotate_row_right(idx / 3),
             Color::Green => self.mirror_tile(idx),
             Color::Pink => self.rotate_around(idx),
             Color::Yellow => self.move_tile_up(idx),
             Color::Violet => self.move_tile_down(idx),
-            Color::White => self.color_grays(idx, Color::White),
+            Color::White => self.color_grays(idx, tile_color),
             Color::Red => self.color_blacks(),
             Color::Orange => self.recolor_to_neighbors(idx),
             _ => {}
@@ -773,5 +774,16 @@ mod tests {
     fn recolor_to_neighbors(#[case] mut grid: Grid, #[case] pos: Position, #[case] expected: Grid) {
         grid.recolor_to_neighbors(pos as usize);
         assert_eq!(expected, grid);
+    }
+
+    #[rstest]
+    #[case::blue_using_white_power(
+        Grid::parse("... BW. ..."),
+        Position::CenterLeft,
+        Grid::parse("B.. .W. B..")
+    )]
+    fn grid_tests(#[case] grid: Grid, #[case] pos: Position, #[case] expected: Grid) {
+        let result = grid.press_tile(pos);
+        assert_eq!(expected, result);
     }
 }
