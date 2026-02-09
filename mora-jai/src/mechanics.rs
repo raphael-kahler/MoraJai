@@ -1,5 +1,5 @@
 /// A Mora Jai box. Consisting of nine pressable color buttons in a 3x3 grid, and four color indicators at the corners.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq)]
 pub struct MoraJaiBox {
     pub grid: Grid,
     pub corners: Corners,
@@ -73,7 +73,7 @@ impl CornerPosition {
 }
 
 /// The position of a button on the grid.
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Position {
     TopLeft = 0,
     TopMiddle = 1,
@@ -108,7 +108,7 @@ impl Position {
 }
 
 /// The corner colors on a Mora Jai box.
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq)]
 pub struct Corners {
     pub top_left: Color,
     pub top_right: Color,

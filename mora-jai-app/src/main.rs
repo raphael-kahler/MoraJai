@@ -1,6 +1,7 @@
 use iced::border::Radius;
-use iced::widget::{Image, button, column, container, row, text};
+use iced::widget::{Image, button, column, container, pick_list, row, text};
 use iced::{Alignment, Element, Shadow, Vector};
+use mora_jai::presets::BoxPreset;
 use mora_jai::{mechanics::*, solver};
 
 /// The application state.
@@ -12,6 +13,7 @@ struct State {
     corners: Corners,
     solution: Vec<Position>,
     box_to_solve: MoraJaiBox,
+    selected_preset: Option<BoxPreset>,
 }
 
 /// Whether the Mora Jai box is in edit or play mode.
@@ -30,6 +32,7 @@ enum Message {
     PressCorner(CornerPosition),
     SwitchMode(Mode),
     ResetBox,
+    SelectPreset(BoxPreset),
 }
 
 fn main() -> iced::Result {
@@ -80,6 +83,15 @@ fn update(state: &mut State, message: Message) {
                 reset_grid(state);
             }
         }
+        Message::SelectPreset(preset) => {
+            state.box_to_solve = preset.initial_box.clone();
+            state.grid = preset.initial_box.grid.clone();
+            state.corners = preset.initial_box.corners.clone();
+            state.selected_preset = Some(preset);
+            if state.mode == Mode::Play {
+                compute_solution(state);
+            }
+        }
     }
 }
 
@@ -104,7 +116,8 @@ fn view(state: &State) -> Element<'_, Message> {
             match state.mode {
                 Mode::Edit => render_color_select_buttons(state),
                 Mode::Play => render_solution(state),
-            }
+            },
+            render_preset_selection(state),
         ]
         .spacing(10),
     )
@@ -264,6 +277,14 @@ fn render_game_buttons<'a>(state: &'a State) -> row::Row<'a, Message> {
 fn render_solution<'a>(state: &'a State) -> container::Container<'a, Message> {
     let solution = text(format!("Solution: {:?}", state.solution));
     container(solution)
+}
+
+fn render_preset_selection<'a>(state: &'a State) -> container::Container<'a, Message> {
+    container(pick_list(
+        mora_jai::presets::presets(),
+        state.selected_preset.clone(),
+        Message::SelectPreset,
+    ))
 }
 
 mod gui_colors {

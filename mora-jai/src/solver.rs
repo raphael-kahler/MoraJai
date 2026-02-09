@@ -48,6 +48,19 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
     get_solution_path(&graph, min_solution)
 }
 
+pub fn get_all_solutions(initial_box: &MoraJaiBox) -> Vec<Vec<Position>> {
+    if is_impossible_to_solve(initial_box) {
+        return Vec::new();
+    }
+
+    let graph = create_graph(initial_box, false);
+
+    graph.iter()
+        .filter(|(_, node)| node.is_solution)
+        .map(|s| get_solution_path(&graph, Some(s)))
+        .collect()
+}
+
 fn get_solution_path(graph: &HashMap<Grid, Node>, min_solution: Option<(&Grid, &Node)>) -> Vec<Position> {
     let mut path = Vec::new();
 
