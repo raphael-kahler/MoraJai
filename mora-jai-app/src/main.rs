@@ -1,8 +1,8 @@
 mod gui_colors;
+mod styles;
 
-use iced::border::Radius;
 use iced::widget::{Image, button, column, container, pick_list, row, text};
-use iced::{Alignment, Element, Shadow, Vector};
+use iced::{Alignment, Element};
 use mora_jai::presets::BoxPreset;
 use mora_jai::{mechanics::*, solver};
 
@@ -146,15 +146,7 @@ fn render_box(state: &State) -> iced::widget::Container<'_, Message> {
     .width(640)
     .height(640)
     .padding(30)
-    .style(|_| container::Style {
-        background: Some(gui_colors::box_surface_outer()),
-        border: iced::Border {
-            color: gui_colors::box_border(),
-            width: 7.0,
-            radius: Radius::new(35),
-        },
-        ..Default::default()
-    })
+    .style(|_| styles::mora_jai_box())
 }
 
 fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
@@ -183,15 +175,7 @@ fn render_grid(grid: &Grid) -> iced::widget::Container<'_, Message> {
         .spacing(button_spacing),
     )
     .padding(45)
-    .style(|_| container::Style {
-        background: Some(gui_colors::box_surface_inner()),
-        border: iced::Border {
-            color: gui_colors::box_border(),
-            width: 7.0,
-            radius: Radius::new(35),
-        },
-        ..Default::default()
-    })
+    .style(|_| styles::button_grid())
 }
 
 fn corner_button<'a>(corners: &Corners, position: CornerPosition) -> button::Button<'a, Message> {
@@ -222,21 +206,7 @@ fn render_box_button<'a>(
         .width(button_size)
         .height(button_size)
         .padding(0)
-        .style(move |_, _| button::Style {
-            background: Some(iced::Background::Color(color)),
-            border: iced::Border {
-                color,
-                width: 00.0,
-                radius: Radius::new(radius),
-            },
-            shadow: Shadow {
-                color,
-                offset: Vector::default(),
-                blur_radius: 7.0,
-            },
-            snap: false,
-            text_color: iced::Color::default(),
-        })
+        .style(move |_, _| styles::box_button(color, radius))
 }
 
 fn render_color_select_buttons<'a>(state: &'a State) -> container::Container<'a, Message> {
@@ -246,19 +216,7 @@ fn render_color_select_buttons<'a>(state: &'a State) -> container::Container<'a,
                 .on_press(Message::ChooseColor(color))
                 .width(60)
                 .height(60)
-                .style(move |_, _| button::Style {
-                    background: Some(iced::Background::Color(gui_colors::button(color))),
-                    border: if state.selected_color == color {
-                        iced::Border {
-                            color: iced::Color::from_rgb(0.2, 0.2, 0.2),
-                            width: 3.0,
-                            ..Default::default()
-                        }
-                    } else {
-                        iced::Border::default()
-                    },
-                    ..Default::default()
-                })
+                .style(move |_, _| styles::color_select_button(state, color))
                 .into()
         }))
         .spacing(5),
