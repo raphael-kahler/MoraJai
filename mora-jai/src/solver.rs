@@ -30,9 +30,9 @@ fn is_impossible_to_solve(initial_box: &MoraJaiBox) -> bool {
 }
 
 /// Find the moves needed to solve a Mora Jai box.
-pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
+pub fn solve_grid(initial_box: &MoraJaiBox) -> Option<Vec<Position>> {
     if is_impossible_to_solve(initial_box) {
-        return Vec::new();
+        return None;
     }
 
     let graph = create_graph(initial_box, true);
@@ -45,20 +45,22 @@ pub fn solve_grid(initial_box: &MoraJaiBox) -> Vec<Position> {
         .filter(|(_, node)| node.is_solution)
         .min_by(|x,y| x.1.distance.cmp(&y.1.distance));
 
-    get_solution_path(&graph, min_solution)
+    Some(get_solution_path(&graph, min_solution))
 }
 
-pub fn get_all_solutions(initial_box: &MoraJaiBox) -> Vec<Vec<Position>> {
+pub fn get_all_solutions(initial_box: &MoraJaiBox) -> Option<Vec<Vec<Position>>> {
     if is_impossible_to_solve(initial_box) {
-        return Vec::new();
+        return None;
     }
 
     let graph = create_graph(initial_box, false);
 
-    graph.iter()
+    let solutions = graph.iter()
         .filter(|(_, node)| node.is_solution)
         .map(|s| get_solution_path(&graph, Some(s)))
-        .collect()
+        .collect();
+
+    Some(solutions)
 }
 
 fn get_solution_path(graph: &HashMap<Grid, Node>, min_solution: Option<(&Grid, &Node)>) -> Vec<Position> {

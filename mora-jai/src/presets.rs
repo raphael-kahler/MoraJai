@@ -1287,7 +1287,7 @@ mod tests {
     #[test]
     fn preset_solution_matches() {
         for preset in presets() {
-            let solutions = solver::get_all_solutions(&preset.initial_box);
+            let solutions = solver::get_all_solutions(&preset.initial_box).unwrap();
             let mut has_match = false;
             for solution in &solutions {
                 if *solution == preset.solution {

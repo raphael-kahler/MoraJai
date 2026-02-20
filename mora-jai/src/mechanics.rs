@@ -107,6 +107,22 @@ impl Position {
     }
 }
 
+impl std::fmt::Display for Position {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TopLeft => write!(f, "Top Left"),
+            Self::TopMiddle => write!(f, "Top Middle"),
+            Self::TopRight => write!(f, "Top Right"),
+            Self::CenterLeft => write!(f, "Center Left"),
+            Self::CenterMiddle => write!(f, "Center Middle"),
+            Self::CenterRight => write!(f, "Center Right"),
+            Self::BottomLeft => write!(f, "Bottom Left"),
+            Self::BottomMiddle => write!(f, "Bottom Middle"),
+            Self::BottomRight => write!(f, "Bottom Right"),
+        }
+    }
+}
+
 /// The corner colors on a Mora Jai box.
 #[derive(Default, Debug, Clone, PartialEq)]
 pub struct Corners {

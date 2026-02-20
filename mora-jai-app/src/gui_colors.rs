@@ -26,15 +26,15 @@ pub fn box_border() -> iced::Color {
 /// The color of a pressable Mora Jai button.
 pub fn button(color: Color) -> iced::Color {
     match color {
-        Color::Gray => iced::Color::from_rgb(0.7, 0.7, 0.7),
-        Color::Black => iced::Color::from_rgb(0.0, 0.0, 0.0),
-        Color::Green => iced::Color::from_rgb(0.06, 0.5, 0.07),
-        Color::Pink => iced::Color::from_rgb(1.0, 0.75, 0.8),
-        Color::Yellow => iced::Color::from_rgb(1.0, 1.0, 0.2),
-        Color::Violet => iced::Color::from_rgb(0.5, 0.0, 0.49),
-        Color::White => iced::Color::from_rgb(1.0, 1.0, 1.0),
-        Color::Red => iced::Color::from_rgb(0.99, 0.0, 0.09),
-        Color::Orange => iced::Color::from_rgb(0.99, 0.64, 0.15),
-        Color::Blue => iced::Color::from_rgb(0.02, 0.08, 0.98),
+        Color::Gray => iced::Color::from_rgb8(153, 153, 153),
+        Color::Black => iced::Color::from_rgb8(0, 0, 0),
+        Color::Green => iced::Color::from_rgb8(15, 128, 18),
+        Color::Pink => iced::Color::from_rgb8(242, 157, 174),
+        Color::Yellow => iced::Color::from_rgb8(255, 255, 51),
+        Color::Violet => iced::Color::from_rgb8(128, 0, 125),
+        Color::White => iced::Color::from_rgb8(255, 255, 255),
+        Color::Red => iced::Color::from_rgb8(252, 0, 23),
+        Color::Orange => iced::Color::from_rgb8(252, 163, 38),
+        Color::Blue => iced::Color::from_rgb8(5, 20, 250),
     }
 }

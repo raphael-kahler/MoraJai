@@ -9,12 +9,19 @@ use mora_jai::{mechanics::*, solver};
 /// The application state.
 #[derive(Default, Debug, Clone)]
 struct State {
+    /// The current game mode of the Mora Jai box.
     mode: Mode,
+    /// The selected color when in edit mode.
     selected_color: Color,
+    /// The inner grid buttons of the box.
     grid: Grid,
+    /// The corner buttons of the box.
     corners: Corners,
-    solution: Vec<Position>,
+    /// The solution to the box. First option is whether the solution was computed, the second option is whether a solution exists.
+    solution: Option<Option<Vec<Position>>>,
+    /// The box that should be solved. Used for resetting back to the original state of the box.
     box_to_solve: MoraJaiBox,
+    /// The selected preset, if any.
     selected_preset: Option<BoxPreset>,
 }
 
@@ -24,6 +31,7 @@ enum Mode {
     #[default]
     Edit,
     Play,
+    Solved,
 }
 
 /// The possible user interactions.
@@ -34,6 +42,7 @@ enum Message {
     PressCorner(CornerPosition),
     SwitchMode(Mode),
     ResetBox,
+    ComputeSolution,
     SelectPreset(BoxPreset),
 }
 
@@ -50,11 +59,16 @@ fn update(state: &mut State, message: Message) {
             state.selected_color = color;
         }
         Message::PressButton(position) => match state.mode {
-            Mode::Play => state.grid = state.grid.press_tile(position),
+            Mode::Play => {
+                state.grid = state.grid.press_tile(position);
+                if state.grid.is_solution(&state.corners) {
+                    state.mode = Mode::Solved;
+                }
+            }
             Mode::Edit => {
                 state.grid[position] = state.selected_color;
-                // compute_solution(state);
             }
+            Mode::Solved => {}
         },
         Message::PressCorner(position) => match state.mode {
             Mode::Play => {
@@ -64,37 +78,40 @@ fn update(state: &mut State, message: Message) {
             }
             Mode::Edit => {
                 state.corners[position] = state.selected_color;
-                // compute_solution(state);
             }
+            Mode::Solved => {}
         },
         Message::SwitchMode(mode) => {
-            match mode {
-                Mode::Play => {
-                    state.box_to_solve = MoraJaiBox {
-                        grid: state.grid.clone(),
-                        corners: state.corners.clone(),
-                    };
-                    compute_solution(state);
-                }
-                Mode::Edit => reset_grid(state),
-            };
-            state.mode = mode;
+            switch_to_mode(state, mode);
         }
         Message::ResetBox => {
-            if state.mode == Mode::Play {
-                reset_grid(state);
-            }
+            reset_grid(state);
         }
+        Message::ComputeSolution => compute_solution(state),
         Message::SelectPreset(preset) => {
-            state.box_to_solve = preset.initial_box.clone();
             state.grid = preset.initial_box.grid.clone();
             state.corners = preset.initial_box.corners.clone();
             state.selected_preset = Some(preset);
-            if state.mode == Mode::Play {
-                compute_solution(state);
-            }
+            switch_to_mode(state, Mode::Play);
         }
     }
+}
+
+fn switch_to_mode(state: &mut State, mode: Mode) {
+    match mode {
+        Mode::Play => {
+            state.box_to_solve = MoraJaiBox {
+                grid: state.grid.clone(),
+                corners: state.corners.clone(),
+            };
+        }
+        Mode::Edit => {
+            state.grid = state.box_to_solve.grid.clone();
+        }
+        Mode::Solved => {}
+    };
+    state.mode = mode;
+    state.solution = None;
 }
 
 fn compute_solution(state: &mut State) {
@@ -102,7 +119,7 @@ fn compute_solution(state: &mut State) {
         grid: state.grid.clone(),
         corners: state.corners.clone(),
     };
-    state.solution = solver::solve_grid(&box_to_solve);
+    state.solution = Some(solver::solve_grid(&box_to_solve));
 }
 
 fn reset_grid(state: &mut State) {
@@ -111,19 +128,18 @@ fn reset_grid(state: &mut State) {
 
 /// Render the application based on the current state.
 fn view(state: &State) -> Element<'_, Message> {
-    container(
-        column![
-            render_box(state),
-            render_game_buttons(state),
-            match state.mode {
-                Mode::Edit => render_color_select_buttons(state),
-                Mode::Play => render_solution(state),
-            },
-            render_preset_selection(state),
-        ]
-        .spacing(10),
-    )
-    .into()
+    let mut items =
+        column![render_menus(state), render_title(state), render_box(state),].spacing(10);
+
+    if state.mode == Mode::Edit {
+        items = items.push(render_color_select_buttons(state));
+    }
+
+    if let Some(solution) = &state.solution {
+        items = items.push(render_solution(solution));
+    }
+
+    items.into()
 }
 
 fn render_box(state: &State) -> iced::widget::Container<'_, Message> {
@@ -223,26 +239,58 @@ fn render_color_select_buttons<'a>(state: &'a State) -> container::Container<'a,
     )
 }
 
-fn render_game_buttons<'a>(state: &'a State) -> row::Row<'a, Message> {
-    let play_button = button(text("Play")).on_press(Message::SwitchMode(Mode::Play));
-    let edit_button = button(text("Edit")).on_press(Message::SwitchMode(Mode::Edit));
-    let reset_button = button(text("Reset")).on_press(Message::ResetBox);
-
-    match state.mode {
-        Mode::Edit => row![play_button],
-        Mode::Play => row![edit_button, reset_button],
+fn render_menus<'a>(state: &'a State) -> row::Row<'a, Message> {
+    let mut play_button = button(text("Play"));
+    if state.mode != Mode::Play {
+        play_button = play_button.on_press(Message::SwitchMode(Mode::Play));
     }
+
+    let mut edit_button = button(text("Edit"));
+    if state.mode != Mode::Edit {
+        edit_button = edit_button.on_press(Message::SwitchMode(Mode::Edit));
+    }
+
+    let reset_button = button(text("Reset")).on_press(Message::ResetBox);
+    let solve_button = button(text("Solve")).on_press(Message::ComputeSolution);
+
+    row![
+        play_button,
+        reset_button,
+        edit_button,
+        solve_button,
+        render_preset_selection(state),
+    ]
 }
 
-fn render_solution<'a>(state: &'a State) -> container::Container<'a, Message> {
-    let solution = text(format!("Solution: {:?}", state.solution));
-    container(solution)
+fn render_title<'a>(state: &'a State) -> container::Container<'a, Message> {
+    let title = match state.mode {
+        Mode::Edit => "Editing",
+        Mode::Play => "Playing",
+        Mode::Solved => "Solved",
+    };
+
+    container(text(title).size(20))
+}
+
+fn render_solution<'a>(solution: &'a Option<Vec<Position>>) -> container::Container<'a, Message> {
+    let solution_text = match solution {
+        None => text("No solution found"),
+        Some(moves) => text(format!(
+            "Solution: {}",
+            Vec::from_iter(moves.iter().map(|p| p.to_string())).join(", ")
+        )),
+    };
+
+    container(solution_text)
 }
 
 fn render_preset_selection<'a>(state: &'a State) -> container::Container<'a, Message> {
-    container(pick_list(
-        mora_jai::presets::presets(),
-        state.selected_preset.clone(),
-        Message::SelectPreset,
-    ))
+    container(
+        pick_list(
+            mora_jai::presets::presets(),
+            state.selected_preset.clone(),
+            Message::SelectPreset,
+        )
+        .placeholder("Select preset..."),
+    )
 }
